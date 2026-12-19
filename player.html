@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23181410%27/%3E%3Crect x=%277%27 y=%279%27 width=%2718%27 height=%275%27 rx=%272%27 fill=%27%23f0b446%27/%3E%3Crect x=%277%27 y=%2718%27 width=%2718%27 height=%275%27 rx=%272%27 fill=%27%2348c77e%27/%3E%3C/svg%3E">
+<title>infra-motion player</title>
+<link rel="stylesheet" href="src/player.css">
+</head>
+<body>
+<div class="app">
+  <div class="main">
+    <div class="stage-wrap" id="wrap">
+      <div class="stage" id="stage"></div>
+      <div class="msg" id="msg" hidden></div>
+    </div>
+    <div class="bar">
+      <button id="play" title="Play / pause (Space)" aria-label="Play">▶</button>
+      <button id="prev" title="Previous step (←)" aria-label="Previous step">⏮</button>
+      <button id="next" title="Next step (→)" aria-label="Next step">⏭</button>
+      <span class="time" id="time">0:00.0</span>
+      <div class="scrub"><div class="ticks" id="ticks"></div><input type="range" id="range" min="0" max="1000" value="0" step="1" aria-label="Timeline"></div>
+      <span class="time" id="dur">0:00.0</span>
+      <select id="speed" title="Speed ([ and ])" aria-label="Speed">
+        <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option>
+      </select>
+      <label class="toggle" title="Pause at the end of every step, then → to continue (P)"><input type="checkbox" id="present"> Present</label>
+      <button id="full" title="Fullscreen (F)" aria-label="Fullscreen">⛶</button>
+    </div>
+  </div>
+  <aside class="side">
+    <h2 id="scene-title">infra-motion</h2>
+    <ol class="steps" id="steps"></ol>
+    <div class="errors" id="errors"></div>
+    <p class="hint">Space play/pause · ← → steps · P present mode · F fullscreen · drop a scene .json anywhere to load it</p>
+  </aside>
+</div>
+<script src="src/engine.js"></script>
+<script src="src/player.js"></script>
+</body>
+</html>

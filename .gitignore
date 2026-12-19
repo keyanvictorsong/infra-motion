@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+# Real (internal) designs live here and never get committed.
+private/
+scenes/
+*.local.json

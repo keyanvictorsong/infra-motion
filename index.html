@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%23181410%27/%3E%3Crect x=%277%27 y=%279%27 width=%2718%27 height=%275%27 rx=%272%27 fill=%27%23f0b446%27/%3E%3Crect x=%277%27 y=%2718%27 width=%2718%27 height=%275%27 rx=%272%27 fill=%27%2348c77e%27/%3E%3C/svg%3E">
+<title>infra-motion · animated infra design diagrams</title>
+<style>
+  :root { --bg: #0f0d0b; --panel: #1a1612; --line: #2e2721; --ink: #ebe5d9; --soft: #9d9587; --gold: #f0b446; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 56px 28px 80px; }
+  .kicker { color: var(--gold); letter-spacing: 4px; font-size: 13px; font-weight: 800; text-transform: uppercase; }
+  h1 { font-size: 40px; margin: 10px 0 12px; }
+  p.lead { color: var(--soft); font-size: 18px; line-height: 1.6; max-width: 760px; margin: 0 0 36px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 22px; }
+  a.card { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
+  a.card:hover { border-color: var(--gold); transform: translateY(-2px); }
+  a.card img { width: 100%; display: block; aspect-ratio: 16 / 9; object-fit: cover; }
+  a.card div { padding: 14px 16px 16px; }
+  a.card b { display: block; font-size: 16px; margin-bottom: 4px; }
+  a.card span { color: var(--soft); font-size: 14px; line-height: 1.5; }
+  .own { margin-top: 30px; color: var(--soft); font-size: 15px; }
+  .own a { color: var(--gold); }
+</style>
+</head>
+<body>
+<main>
+  <div class="kicker">infra-motion</div>
+  <h1>Animated infrastructure design diagrams</h1>
+  <p class="lead">Describe node pools, nodes, pods and the steps of a design in a small JSON file. It plays as a step-by-step animation with captions. Press <b>P</b> in the player for present mode, then <b>→</b> to advance.</p>
+  <div class="grid">
+    <a class="card" href="player.html?scene=examples/rolling-upgrade.json"><img src="docs/img/rolling-upgrade.jpg" alt="Surge upgrade of a node pool"><div><b>Surge upgrade, one node at a time</b><span>Add a v1.30 node, cordon, drain, delete, repeat. Traffic only reaches healthy nodes.</span></div></a>
+    <a class="card" href="player.html?scene=examples/gpu-autoscale.json"><img src="docs/img/gpu-autoscale.jpg" alt="GPU pool autoscaling"><div><b>GPU pool scales for a burst of jobs</b><span>Pending pods trigger the autoscaler, new nodes join, and the pool scales back down when idle.</span></div></a>
+    <a class="card" href="player.html?scene=examples/zone-failure.json"><img src="docs/img/zone-failure.jpg" alt="Zone failure and recovery"><div><b>Losing a zone without losing the service</b><span>A zone goes dark, its pods are recreated elsewhere, the autoscaler restores headroom.</span></div></a>
+  </div>
+  <p class="own">Have your own scene? Open the <a href="player.html">player</a> and drop the .json onto it. Format reference: <a href="https://github.com/keyanvictorsong/infra-motion/blob/main/docs/SCENE_FORMAT.md">SCENE_FORMAT.md</a> · <a href="https://github.com/keyanvictorsong/infra-motion">source on GitHub</a>.</p>
+</main>
+</body>
+</html>

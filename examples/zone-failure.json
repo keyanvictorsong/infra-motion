@@ -1,0 +1,69 @@
+{
+  "theme": "paper",
+  "kicker": "Infra design · resilience",
+  "title": "Losing a zone without losing the service",
+  "subtitle": "One regional node pool spread over three zones, with capacity planned at N+1",
+  "cluster": { "label": "prod-east", "sub": "regional, 3 zones" },
+  "components": [
+    { "id": "lb", "kind": "lb", "label": "Global LB", "sub": "health checks every 5 s" },
+    { "id": "ca", "kind": "autoscaler", "label": "Autoscaler", "sub": "per-zone node groups" }
+  ],
+  "pools": [
+    {
+      "id": "za", "label": "zone-a", "sub": "2 nodes", "capacity": 3,
+      "nodes": [
+        { "id": "a1", "label": "a-1", "pods": ["api", "worker"] },
+        { "id": "a2", "label": "a-2", "pods": ["api", "cache"] },
+        { "id": "a3", "label": "a-3", "hidden": true }
+      ]
+    },
+    {
+      "id": "zb", "label": "zone-b", "sub": "2 nodes", "capacity": 3,
+      "nodes": [
+        { "id": "b1", "label": "b-1", "pods": ["api", "worker"] },
+        { "id": "b2", "label": "b-2", "pods": ["api", "cache"] }
+      ]
+    },
+    {
+      "id": "zc", "label": "zone-c", "sub": "2 nodes", "capacity": 3,
+      "nodes": [
+        { "id": "c1", "label": "c-1", "pods": ["api", "worker"] },
+        { "id": "c2", "label": "c-2", "pods": ["api", "cache"] },
+        { "id": "c3", "label": "c-3", "hidden": true }
+      ]
+    }
+  ],
+  "traffic": [
+    { "from": "lb", "to": "za" },
+    { "from": "lb", "to": "zb" },
+    { "from": "lb", "to": "zc" }
+  ],
+  "beats": [
+    { "at": 2.4, "do": "meter", "targets": ["za", "zb", "zc"], "value": 0.67, "caption": "Normal day: traffic is spread across three zones, each running at about two-thirds." },
+    { "at": 5.2, "do": "fail", "target": "zb", "caption": "zone-b goes dark. Its nodes turn NotReady and health checks start failing." },
+    { "at": 5.4, "do": "stamp", "target": "zb", "text": "ZONE DOWN", "tone": "red", "for": 2.6 },
+    { "at": 8.0, "do": "stop", "from": "lb", "to": "zb", "caption": "Within seconds the load balancer stops routing to zone-b. Users only reach a and c." },
+    { "at": 8.0, "do": "meter", "target": "zb", "value": null },
+    {
+      "at": 10.4, "do": "drain", "targets": ["b1", "b2"], "to": ["za", "zc"],
+      "caption": "After the eviction timeout, zone-b's pods are recreated in zone-a and zone-c."
+    },
+    { "at": 10.6, "do": "meter", "targets": ["za", "zc"], "value": 1, "label": "100% · no headroom" },
+    { "at": 13.4, "do": "link", "from": "ca", "to": "za", "dashed": true, "caption": "Both healthy zones are now full, so the autoscaler adds one node in each." },
+    { "at": 13.4, "do": "link", "from": "ca", "to": "zc", "dashed": true },
+    { "at": 14.0, "do": "add", "targets": ["a3", "c3"] },
+    { "at": 14.1, "do": "state", "targets": ["a3", "c3"], "state": "ok", "badge": "New" },
+    { "at": 14.4, "do": "label", "targets": ["za", "zc"], "sub": "3 nodes" },
+    { "at": 14.6, "do": "meter", "targets": ["za", "zc"], "value": 0.67 },
+    { "at": 16.4, "do": "unlink", "from": "ca" },
+    { "at": 17.0, "do": "recover", "target": "zb", "badge": "Recovered", "caption": "zone-b comes back. Its nodes rejoin empty, and new pods fill them gradually instead of all at once." },
+    { "at": 17.0, "do": "traffic", "from": "lb", "to": "zb" },
+    { "at": 17.0, "do": "state", "targets": ["a3", "c3"], "state": "neutral", "badge": null },
+    { "at": 17.2, "do": "meter", "target": "zb", "value": 0.0, "label": "0% · warming up" },
+    {
+      "at": 20.0, "do": "caption", "stamp": "No failed requests", "tone": "green",
+      "caption": "Result: one zone lost and no failed requests. Planning for N+1 made the outage a non-event."
+    }
+  ],
+  "duration": 24.5
+}

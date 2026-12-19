@@ -1,0 +1,68 @@
+{
+  "kicker": "Infra design · autoscaling",
+  "title": "GPU pool scales up for a burst of training jobs",
+  "subtitle": "The autoscaler adds nodes only when pods can't be scheduled, and removes them once they sit idle",
+  "cluster": { "label": "ml-cluster", "sub": "us-central" },
+  "pending": { "place": "left", "order": 1 },
+  "components": [
+    { "id": "jobs", "kind": "users", "label": "Training jobs", "sub": "submitted by teams" },
+    { "id": "ca", "kind": "autoscaler", "label": "Cluster Autoscaler", "sub": "GPU pool: min 1 · max 3" }
+  ],
+  "pools": [
+    {
+      "id": "cpu",
+      "label": "cpu-pool",
+      "sub": "n2-standard-8 · system + serving",
+      "capacity": 3,
+      "nodes": [
+        { "id": "c1", "label": "cpu-1", "pods": ["ingress", "api", "metrics"] },
+        { "id": "c2", "label": "cpu-2", "pods": ["api", "features"] }
+      ]
+    },
+    {
+      "id": "gpu",
+      "label": "gpu-pool",
+      "kind": "gpu",
+      "sub": "1 accelerator per node · 2 jobs per node",
+      "capacity": 2,
+      "nodes": [
+        { "id": "g1", "label": "gpu-1", "pods": [{ "id": "train-a", "label": "train-a", "app": "train" }] },
+        { "id": "g2", "label": "gpu-2", "hidden": true },
+        { "id": "g3", "label": "gpu-3", "hidden": true }
+      ]
+    }
+  ],
+  "beats": [
+    { "at": 2.4, "do": "meter", "target": "gpu", "value": 0.5, "label": "GPU 50%", "caption": "Steady state: one GPU node runs the nightly training job, with room for one more." },
+    {
+      "at": 5.0, "do": "add", "to": "pending",
+      "pods": [
+        { "id": "train-b", "label": "train-b", "app": "train" },
+        { "id": "train-c", "label": "train-c", "app": "train" },
+        { "id": "train-d", "label": "train-d", "app": "train" }
+      ],
+      "caption": "A burst of three new training jobs arrives. They wait in Pending until a GPU is free."
+    },
+    { "at": 5.0, "do": "traffic", "from": "jobs", "to": "pending", "rate": 4 },
+    { "at": 7.6, "do": "schedule", "to": "gpu", "caption": "The scheduler fits one job onto gpu-1. Two are still unschedulable." },
+    { "at": 7.6, "do": "meter", "target": "gpu", "value": 1, "label": "GPU 100%" },
+    { "at": 8.4, "do": "stop", "from": "jobs" },
+    { "at": 10.2, "do": "link", "from": "ca", "to": "pending", "label": "2 unschedulable", "caption": "The autoscaler sees the unschedulable pods and asks for two more GPU nodes." },
+    { "at": 10.2, "do": "state", "target": "ca", "state": "active" },
+    { "at": 12.6, "do": "add", "targets": ["g2", "g3"], "caption": "Two GPU nodes are provisioned (minutes in real life, compressed here)." },
+    { "at": 12.6, "do": "focus", "targets": ["g1", "g2", "g3"] },
+    { "at": 12.7, "do": "state", "targets": ["g2", "g3"], "state": "warn", "badge": "Provisioning" },
+    { "at": 15.2, "do": "state", "targets": ["g2", "g3"], "state": "ok", "badge": "Ready", "caption": "The nodes join as Ready and the pending jobs schedule straight away." },
+    { "at": 15.8, "do": "schedule", "to": "gpu" },
+    { "at": 15.8, "do": "meter", "target": "gpu", "value": 0.67, "label": "GPU 67%" },
+    { "at": 16.6, "do": "unlink", "from": "ca", "to": "pending" },
+    { "at": 16.6, "do": "state", "target": "ca", "state": "neutral" },
+    { "at": 18.4, "do": "focus", "target": "all", "stamp": "0 pending", "tone": "green" },
+    { "at": 18.4, "do": "state", "targets": ["g2", "g3"], "state": "neutral", "badge": null },
+    { "at": 20.6, "do": "remove", "pods": ["train-a", "train-d"], "caption": "Hours later two jobs finish, and gpu-3 is left empty." },
+    { "at": 20.6, "do": "meter", "target": "gpu", "value": 0.33, "label": "GPU 33%" },
+    { "at": 22.8, "do": "state", "target": "g3", "state": "dim", "badge": "Idle 10m", "caption": "After ten idle minutes the autoscaler removes gpu-3, so cost follows demand." },
+    { "at": 24.8, "do": "remove", "target": "g3", "stamp": "1 → 3 → 2 nodes", "tone": "gold" }
+  ],
+  "duration": 28.5
+}

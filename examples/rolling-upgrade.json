@@ -1,0 +1,58 @@
+{
+  "kicker": "Infra design · node pools",
+  "title": "Surge upgrade of web-pool, one node at a time",
+  "subtitle": "maxSurge 1, maxUnavailable 0: capacity never drops while nodes move from v1.29 to v1.30",
+  "cluster": { "label": "prod-west", "sub": "control plane v1.30" },
+  "components": [
+    { "id": "users", "kind": "users", "label": "Users", "sub": "~12k req/s" },
+    { "id": "lb", "kind": "lb", "label": "Load balancer", "sub": "L7, health-checked" }
+  ],
+  "pools": [
+    {
+      "id": "web",
+      "label": "web-pool",
+      "sub": "e2-standard-8 · autoscaling 3–6 nodes",
+      "capacity": 3,
+      "nodes": [
+        { "id": "w1", "label": "web-1", "sub": "v1.29", "pods": ["api", "web"] },
+        { "id": "w2", "label": "web-2", "sub": "v1.29", "pods": ["api", "cache"] },
+        { "id": "w3", "label": "web-3", "sub": "v1.29", "pods": ["web", "cache"] }
+      ]
+    }
+  ],
+  "traffic": [
+    { "from": "users", "to": "lb" },
+    { "from": "lb", "to": "web" }
+  ],
+  "beats": [
+    { "at": 2.4, "caption": "Before: three v1.29 nodes serve live traffic behind the load balancer." },
+    {
+      "at": 5.2, "do": "add",
+      "node": { "id": "w4", "pool": "web", "label": "web-4", "sub": "v1.30", "state": "ok", "badge": "Surge" },
+      "caption": "Surge first: add one v1.30 node, so the pool never drops below three nodes of capacity."
+    },
+    { "at": 8.4, "do": "cordon", "target": "w1", "caption": "Cordon web-1: no new pods land on it, and the load balancer stops picking it." },
+    {
+      "at": 10.8, "do": "drain", "target": "w1", "to": "w4", "note": "Evicting 2 pods (PDB allows 1 at a time per app)",
+      "caption": "Drain web-1: its pods are evicted and rescheduled onto the new node."
+    },
+    { "at": 13.4, "do": "remove", "target": "w1", "caption": "Delete the empty v1.29 node. The remaining nodes slide over." },
+    {
+      "at": 15.6, "do": "add",
+      "node": { "id": "w5", "pool": "web", "label": "web-5", "sub": "v1.30", "state": "ok", "badge": "Surge" },
+      "caption": "Repeat for web-2 and web-3: surge, drain, delete."
+    },
+    { "at": 16.6, "do": "drain", "target": "w2", "to": "w5" },
+    { "at": 18.2, "do": "remove", "target": "w2" },
+    { "at": 18.8, "do": "add", "node": { "id": "w6", "pool": "web", "label": "web-6", "sub": "v1.30", "state": "ok", "badge": "Surge" } },
+    { "at": 19.8, "do": "drain", "target": "w3", "to": "w6" },
+    { "at": 21.4, "do": "remove", "target": "w3" },
+    { "at": 22.6, "do": "state", "targets": ["w4", "w5", "w6"], "state": "neutral", "badge": null },
+    {
+      "at": 22.6, "do": "label", "target": "web", "sub": "e2-standard-8 · all nodes on v1.30",
+      "stamp": "Zero downtime", "tone": "green",
+      "caption": "Done: every node runs v1.30, the pool kept three nodes throughout, and no request was dropped."
+    }
+  ],
+  "duration": 27
+}
